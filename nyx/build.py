@@ -9,8 +9,8 @@ an Intel iGPU):
 - nyx-aurora-ocean-full (Full): every effect (full.css adds the flares, the
   glow's hue drift and screen blend, and the over-bright sky breathe; the
   drift and the breathe are baked into images by gen_full.py, whose glow
-  replaces glow.css), the sky unstepped, the ocean at full resolution and
-  24 fps
+  replaces glow.css), the sky stepped at 24 fps, the ocean at full resolution
+  and 24 fps
 - nyx-aurora-ocean (Balanced): no flares or hue drift, the sky stepped at
   10 fps, the ocean at half resolution and 20 fps
 - nyx-aurora-ocean-speed (Speed): as Balanced, with the sky at 8 fps and the
@@ -39,11 +39,12 @@ def run(*args, env=None):
 # Aurora Ocean tiers. ocean_fps: steps a second inside the ocean SVG (a
 # multiple of 4, so its eight wave columns share one step grid). raster: the
 # resolution the ocean is redrawn at on each step. sky_fps: steps a second for
-# the sky layers (step_motion.py), or None to leave them smooth. Each sky step
+# the sky layers (step_motion.py), or None to leave them at the display's rate
+# (240 composites a second on a 240 Hz display). Each sky step
 # composites the whole window again, and the sky moves slowly, so it can step
 # at a lower rate than the ocean without showing it.
 TIERS = {
-    "full": dict(ocean_fps=24, raster=1, sky_fps=None),
+    "full": dict(ocean_fps=24, raster=1, sky_fps=24),
     "balanced": dict(ocean_fps=20, raster=0.5, sky_fps=10),
     "speed": dict(ocean_fps=16, raster=0.5, sky_fps=8),
 }
