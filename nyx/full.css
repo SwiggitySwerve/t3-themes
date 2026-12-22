@@ -10,8 +10,8 @@
    - the sky's brightness breathe, which goes above full brightness (also
      baked, see gen_full.py)
    Every sky step composites the whole window again. Unstepped, that was once
-   per display frame, which on a 240 Hz display made Full cost three times as
-   much. Whatever each step costs counts 24 times a second: nothing here runs a live
+   per display frame, which on a 240 Hz display took 3 to 4 times the GPU.
+   Whatever each step costs counts 24 times a second: nothing here runs a live
    filter, and the one blend that needs a copy of what is behind it (the
    flares' color-dodge) is kept to the area the flares can reach and to the
    part of their cycle when they show. */
@@ -73,13 +73,14 @@
    its color-dodge is not drawn at all (opacity 0 alone still composites it,
    and so does scale(0)). Parking it with the transform keeps the whole
    animation on the compositor; animating visibility instead runs on the main
-   thread on every display frame. */
+   thread on every display frame. The hold to 52.5% is for step_motion.py: it
+   rounds 52% to a whole step, which must not land in the move out. */
 @keyframes nyx-flare {
   0% { opacity: 0; transform: translate3d(2vw, -2.5vh, 0) scale(0.85); }
   14% { opacity: 1; }
   26% { opacity: 0.45; }
   34% { opacity: 0.8; }
-  52% { opacity: 0; transform: translate3d(-2.5vw, 3vh, 0) scale(1.15); }
+  52%, 52.5% { opacity: 0; transform: translate3d(-2.5vw, 3vh, 0) scale(1.15); }
   53%, 100% { opacity: 0; transform: translate3d(-200vw, 3vh, 0) scale(1.15); }
 }
 
