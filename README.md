@@ -14,13 +14,13 @@ Motion layers on top of the [Nyx theme](https://github.com/Deepusleepy/t3-nyx-th
 
   | Tier | File | What changes | GPU |
   |---|---|---|---|
-  | Full | `themes/nyx-aurora-ocean-full.json` | every effect, including flares on the nebula and the glow's hue drift; smooth sky; ocean at full resolution, 24 fps | ~89% |
+  | Full | `themes/nyx-aurora-ocean-full.json` | every effect, including flares on the nebula and the glow's hue drift; sky at 24 fps; ocean at full resolution, 24 fps | ~89% |
   | Balanced | `themes/nyx-aurora-ocean.json` | no flares or hue drift; sky at 10 fps; ocean at half resolution, 20 fps | ~43% |
   | Speed | `themes/nyx-aurora-ocean-speed.json` | as Balanced; sky at 8 fps; ocean at 16 fps | ~34% |
 
   `themes/nyx-aurora-ocean-still-sky.json` (**still sky**) is Balanced with the sky held still and only the ocean moving (~39%).
 
-  The Full figure is from before Full's hue drift and over-bright breathe were baked into images (`gen_full.py`) and its flares shrunk to the area they reach; the iGPU has not been measured since. On an RTX 3070 with a 3456x1408 window that change took Full from about 16.6% to 14.0% GPU, and hiding the flares while they are idle and trimming the stars layer took off about another 10% (12.6% to 11.3%, measured in a later session; Balanced about 3%).
+  The Full figure is from before Full's hue drift and over-bright breathe were baked into images (`gen_full.py`) and its flares shrunk to the area they reach; the iGPU has not been measured since. On an RTX 3070 with a 3456x1408 window that change took Full from about 16.6% to 14.0% GPU, and hiding the flares while they are idle and trimming the stars layer took off about another 10% (12.6% to 11.3%, measured in a later session; Balanced about 3%). Full's sky then still redrew at the display's rate; capping it at 24 fps took T3 Code on the same card with a 240 Hz display from about 20% to 5% GPU. That holds while nothing else in T3 animates: with a subagent running it was measured at 14-20% again, most likely because T3's own smooth animations make the window redraw faster than the theme's steps.
 
 Install one with `t3 theme set themes/<file>.json` (the file name is the theme id).
 
