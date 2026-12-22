@@ -110,6 +110,14 @@
   background: #000000a8 !important;
 }
 
+/* T3's spinners (a running subagent, for one) turn smoothly, so while one shows
+   the window is composited at the display's rate, sky blends included, whatever
+   rate the layers step at. Every spinner reads this variable; 12 steps a turn
+   keeps the redraws near the theme's own rate. */
+:root {
+  --animate-spin: spin 1s steps(12) infinite;
+}
+
 /* opacity over the black page rather than a brightness filter, which would
    need its own pass over the whole window on every step */
 @keyframes nyx-base-breathe {
