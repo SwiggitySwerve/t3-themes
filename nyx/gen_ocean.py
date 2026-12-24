@@ -150,7 +150,25 @@ def set_wave(sea, s_min):
 # falls between display frames: a step landing exactly on a frame tick can
 # round into either neighbouring frame, and the image is redrawn twice.
 HALF = f"{-0.5 / FPS:g}s"
-style_rules = [f".r{{animation:m var(--t) steps(var(--n)) {HALF} infinite}}@keyframes m{{to{{translate:var(--l)}}}}"]
+style_rules = []
+
+
+def slide(name, dist, period):
+    """Slide a train: class .{name} moves by dist px per period, under an
+    ancestor with class .{name}s.
+
+    The ancestor animates one inherited custom property and the waves only
+    read it. An animation on the waves themselves would run once per <use>
+    clone, about 100 of them, and restyling each on every step was half of
+    the main-thread time the ocean cost. @property makes it a length, so that
+    it interpolates; its "<" has to be escaped inside the SVG."""
+    style_rules.append(
+        f"@property --{name}{{syntax:'&lt;length>';inherits:true;initial-value:0px}}"
+        f"@keyframes {name}{{to{{--{name}:{dist:g}px}}}}"
+        f".{name}{{translate:var(--{name})}}"
+        f".{name}s{{animation:{name} {period}s steps({period * FPS}) {HALF} infinite}}")
+
+
 defs = [
     "<linearGradient id='w' x1='0' y1='0' x2='0' y2='1'>"
     "<stop offset='0' stop-color='#000' stop-opacity='0'/>"
@@ -213,7 +231,8 @@ for i in reversed(range(ROWS)):
 BANDS = [S_FAR, 0.2, 0.35, 0.6]   # each band's sine covers the view at its smallest scale
 band = lambda s: max(i for i, b in enumerate(BANDS) if s >= b - 1e-9)
 for i, b in enumerate(BANDS):
-    defs.append(f"<path id='a{i}' class='r' style='--l:{LAM}px;--t:{T}s;--n:{T * FPS}' d='{sine(b)}'/>")
+    defs.append(f"<path id='a{i}' class='sa' d='{sine(b)}'/>")
+slide("sa", LAM, T)
 def crisp_split(items, s_of, draw):
     """Rows at least CRISP_S near are drawn crispEdges, which lets Chrome
     tessellate their strokes on the GPU instead of triangulating them on the
@@ -273,7 +292,7 @@ body = [
     f"<g stroke='url(#cg)' stroke-width='1'>"
     + "".join(f"<use href='#h{j % 8}' transform='translate({CX} 0) scale({j + 0.5:g} 1)'/>" for j in COLS)
     + "</g>",
-    f"<g id='R'>{rows_svg}</g>",
+    f"<g id='R' class='sas'>{rows_svg}</g>",
 ] + [f"<use href='#R' opacity='.75' transform='{copy_transform(f)}'/>" for f in COPIES]
 
 # ---- the crossing seas
@@ -295,14 +314,14 @@ crossing = []
 for sea in SEAS:
     sid, n, lam = sea["id"], sea["n"], sea["lam"]
     period = round(n * T * math.sqrt(lam / 800))
-    slide = f"class='r' style='--l:{sea['dir'] * n * lam:g}px;--t:{period}s;--n:{period * FPS}'"
+    slide(f"s{sid}", sea["dir"] * n * lam, period)
     line, _ = set_wave(sea, 1 / sea["z"][1])
     near_d, x0 = set_wave(sea, NEAR_S)
-    defs.append(f"<path id='l{sid}' d='{line}'/><path id='n{sid}' d='{near_d}'/><use id='{sid}' href='#l{sid}' {slide}/>")
+    defs.append(f"<path id='l{sid}' d='{line}'/><path id='n{sid}' d='{near_d}'/><use id='{sid}' href='#l{sid}' class='s{sid}'/>")
     defs.append(f"<linearGradient id='g{sid}' gradientUnits='userSpaceOnUse' x2='0' y1='{-sea['amp']:g}' y2='{sea['amp']:g}'>"
                 f"<stop stop-color='{BODY[0]}' stop-opacity='{BODY[1]:g}'/>"
                 f"<stop offset='1' stop-color='{BODY[0]}' stop-opacity='0'/></linearGradient>")
-    defs.append(f"<g id='{sid.upper()}' {slide}><path fill='url(#g{sid})' stroke='none' d='{near_d}V{sea['amp']:g}H{x0}z'/>"
+    defs.append(f"<g id='{sid.upper()}' class='s{sid}'><path fill='url(#g{sid})' stroke='none' d='{near_d}V{sea['amp']:g}H{x0}z'/>"
                 f"<use href='#n{sid}'/></g>")
     a, b = (v ** (1 / 1.8) for v in sea["z"])
     for i in range(sea["rows"]):
@@ -311,7 +330,10 @@ for sea in SEAS:
         s, yb = depth(z)
         offset = s * n * lam * (sea["slant"] * math.log(z) / TAU / n % 1)
         crossing.append((z, s, row(sid.upper() if s >= NEAR_S else sid, dots(sid, (sea["far"], sea["near"]), s), s, CX - offset, yb)))
-body.append(crisp_split(sorted(crossing, reverse=True), lambda c: c[1], lambda c: c[2]))
+rows_svg = crisp_split(sorted(crossing, reverse=True), lambda c: c[1], lambda c: c[2])
+for sea in SEAS:   # one wrapper per sea, for its slide (see slide())
+    rows_svg = f"<g class='s{sea['id']}s'>{rows_svg}</g>"
+body.append(rows_svg)
 
 # Haze under the far rows. With anti-aliasing, the many sub-pixel rows just
 # below the horizon add up to a fine purple haze; crispEdges drops most of it
